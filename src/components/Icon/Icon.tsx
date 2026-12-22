@@ -1,3 +1,4 @@
+import check from '../../assets/icons/check.svg'
 import chevronDown from '../../assets/icons/chevron-down.svg'
 import discard from '../../assets/icons/discard.svg'
 import download from '../../assets/icons/download.svg'
@@ -7,6 +8,7 @@ import restart from '../../assets/icons/restart.svg'
 import './Icon.css'
 
 const icons = {
+  check,
   'chevron-down': chevronDown,
   discard,
   download,

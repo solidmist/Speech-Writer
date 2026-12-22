@@ -49,6 +49,8 @@ The UI is implemented from a Figma file ("Speech Writer (Copy)", file key `Mr0F9
 
 **Icons are masks, not images.** The SVGs in `src/assets/icons/` are Figma exports with `stroke="black"` hard-coded. `Icon` (`src/components/Icon/`) paints them with CSS `mask-image` and `background-color: currentColor`, so an icon takes the surrounding text colour. Do not switch these to `<img>`, or icons on black buttons become invisible. To add an icon, drop the SVG in `src/assets/icons/` and register it in the `icons` map in `Icon.tsx`.
 
+**Language picker** (`LanguageSelect`) is a custom select-only combobox (button `role="combobox"` plus a `listbox`), built to the Figma "Language Menu". Focus stays on the button and the highlighted option is exposed with `aria-activedescendant`. Key handling lives in `menuNavigation.ts` so it is unit-tested; outside clicks close it. It is not a native `<select>`, so test it by clicking or with the keyboard rather than setting `.value`.
+
 **Discard confirmation** uses a native `<dialog>` with `showModal()` (`DiscardDialog`). The scrim is the `::backdrop`, and Escape is routed through `onCancel` so React state stays the single owner of open/closed.
 
 ## Conventions

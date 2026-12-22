@@ -13,7 +13,15 @@ import {
  * called on a running instance and only reports `end` when the test says so,
  * and the harness records any moment where two instances are running at once.
  */
-function createEngine() {
+interface EngineOptions {
+  /** Answers for `available()`, by language code. Omit to model a browser without on-device support. */
+  availability?: Record<string, string>
+  /** Whether `install()` succeeds. */
+  installs?: boolean
+}
+
+function createEngine(options: EngineOptions = {}) {
+  const installed: string[][] = []
   const instances: FakeRecognition[] = []
   const overlaps: string[] = []
 
@@ -21,6 +29,7 @@ function createEngine() {
     lang = ''
     continuous = false
     interimResults = false
+    processLocally: boolean | undefined = undefined
     onresult: ((event: RecognitionEvent) => void) | null = null
     onerror: ((event: { error: string }) => void) | null = null
     onend: (() => void) | null = null
@@ -62,11 +71,22 @@ function createEngine() {
     }
   }
 
-  return { Engine: FakeRecognition as RecognitionConstructor, instances, overlaps }
+  const Engine = FakeRecognition as unknown as RecognitionConstructor
+  if (options.availability) {
+    const availability = options.availability
+    Engine.available = async ({ langs }) => (availability[langs[0]] ?? 'unavailable') as never
+    Engine.install = async ({ langs }) => {
+      installed.push(langs)
+      if (options.installs === false) throw new Error('install failed')
+      return true
+    }
+  }
+
+  return { Engine, instances, overlaps, installed }
 }
 
-function setup(langs: readonly string[], engine?: RecognitionConstructor) {
-  const fake = createEngine()
+function setup(langs: readonly string[], engine?: RecognitionConstructor, engineOptions?: EngineOptions) {
+  const fake = createEngine(engineOptions)
   const texts: string[] = []
   const fatals: SpeechErrorKind[] = []
   const session = new SpeechSession(
@@ -80,6 +100,7 @@ function setup(langs: readonly string[], engine?: RecognitionConstructor) {
     fatals,
     instances: fake.instances,
     overlaps: fake.overlaps,
+    installed: fake.installed,
     get text() {
       return texts.at(-1) ?? ''
     },
@@ -416,5 +437,106 @@ describe('reset', () => {
     t.session.start()
     t.instances.at(-1)!.say('again')
     assert.equal(t.text, 'again')
+  })
+})
+
+/** Lets pending promise callbacks (the engine's `available` and `install`) run. */
+const settle = () => new Promise<void>((resolve) => setImmediate(resolve))
+
+describe('on-device recognition', () => {
+  it('uses it when the language pack is installed', async () => {
+    const t = setup(['en-US'], undefined, { availability: { 'en-US': 'available' } })
+    await settle()
+    t.session.start()
+    assert.equal(t.instances[0].processLocally, true)
+  })
+
+  it('uses the cloud engine when the browser has no on-device support', () => {
+    const t = setup(['en-US'])
+    t.session.start()
+    assert.equal(t.instances[0].processLocally, undefined)
+  })
+
+  it('uses the cloud engine when the language is not available on-device', async () => {
+    const t = setup(['ur-PK', 'ur-IN', 'ur'], undefined, { availability: { 'en-US': 'available' } })
+    await settle()
+    t.session.start()
+    assert.equal(t.instances[0].processLocally, undefined)
+    assert.deepEqual(t.installed, [])
+  })
+
+  it('starts on the cloud while a pack downloads, then goes on-device at the next restart', async () => {
+    const t = setup(['en-US'], undefined, { availability: { 'en-US': 'downloadable' } })
+    await settle()
+    t.session.start()
+    assert.deepEqual(t.installed, [['en-US']])
+    assert.equal(t.instances[0].processLocally, undefined, 'does not wait for the download')
+    await settle()
+    // The engine ends after a stretch of silence; the restart picks up the pack.
+    t.instances[0].say('hello')
+    t.instances[0].finish()
+    mock.timers.tick(100)
+    assert.equal(t.instances[1].processLocally, true)
+    assert.equal(t.text, 'hello')
+  })
+
+  it('stays on the cloud if the download fails, without reporting an error', async () => {
+    const t = setup(['en-US'], undefined, { availability: { 'en-US': 'downloadable' }, installs: false })
+    await settle()
+    t.session.start()
+    await settle()
+    t.instances[0].say('hello')
+    t.instances[0].finish()
+    mock.timers.tick(100)
+    assert.equal(t.instances[1].processLocally, undefined)
+    assert.deepEqual(t.fatals, [])
+  })
+
+  it('does not download the same pack twice', async () => {
+    const t = setup(['en-US'], undefined, { availability: { 'en-US': 'downloadable' } })
+    await settle()
+    t.session.start()
+    t.session.stop()
+    t.session.start()
+    assert.equal(t.installed.length, 1)
+  })
+
+  it('falls back to the cloud for the same code if the on-device engine rejects the language', async () => {
+    const t = setup(['ur-PK', 'ur-IN'], undefined, { availability: { 'ur-PK': 'available' } })
+    await settle()
+    t.session.start()
+    assert.equal(t.instances[0].processLocally, true)
+    t.instances[0].fail('language-not-supported')
+    t.instances[0].finish()
+    mock.timers.tick(100)
+    assert.equal(t.instances[1].lang, 'ur-PK', 'the code is not skipped')
+    assert.equal(t.instances[1].processLocally, undefined)
+    assert.deepEqual(t.fatals, [])
+  })
+
+  it('checks the new language when switching mid-recording', async () => {
+    const t = setup(['en-US'], undefined, { availability: { 'en-US': 'available', 'fr-FR': 'available' } })
+    await settle()
+    t.session.start()
+    const french = ['fr-FR'] as const
+    t.session.setLangs(french)
+    await settle()
+    t.instances[0].finish()
+    // The first French instance may start before the check finishes; the next one is on-device.
+    t.instances.at(-1)!.finish()
+    mock.timers.tick(200)
+    assert.equal(t.instances.at(-1)!.lang, 'fr-FR')
+    assert.equal(t.instances.at(-1)!.processLocally, true)
+    assert.equal(t.overlaps.length, 0)
+  })
+
+  it('stays on the cloud if the availability check itself fails', async () => {
+    const fake = createEngine({ availability: {} })
+    fake.Engine.available = () => Promise.reject(new Error('boom'))
+    const t = setup(['en-US'], fake.Engine)
+    await settle()
+    t.session.start()
+    assert.equal(fake.instances[0].processLocally, undefined)
+    assert.deepEqual(t.fatals, [])
   })
 })

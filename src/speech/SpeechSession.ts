@@ -11,6 +11,11 @@
  *  - Failures arrive as `error` events and are otherwise silent, and a
  *    persistent failure would restart forever, so they are classified and
  *    reported through `onFatal`.
+ *  - Chrome can transcribe on the device (no network round trip, so words
+ *    appear sooner). It is used for a language only once the browser says the
+ *    language pack is installed; otherwise, or if it fails, the normal cloud
+ *    engine is used. A language pack that needs downloading is fetched in the
+ *    background and takes effect the next time an instance starts.
  *
  * It has no React or DOM dependencies, so it can be tested with a fake engine.
  */
@@ -30,6 +35,8 @@ export interface Recognition {
   lang: string
   continuous: boolean
   interimResults: boolean
+  /** Chrome 139+: transcribe on the device instead of sending audio to a server. */
+  processLocally?: boolean
   onresult: ((event: RecognitionEvent) => void) | null
   onerror: ((event: { error: string }) => void) | null
   onend: (() => void) | null
@@ -38,7 +45,17 @@ export interface Recognition {
   abort(): void
 }
 
-export type RecognitionConstructor = new () => Recognition
+export type LocalAvailability = 'unavailable' | 'downloadable' | 'downloading' | 'available'
+
+export interface RecognitionConstructor {
+  new (): Recognition
+  /** Present in browsers with on-device recognition. */
+  available?(options: { langs: string[]; processLocally: boolean }): Promise<LocalAvailability>
+  install?(options: { langs: string[]; processLocally: boolean }): Promise<boolean>
+}
+
+/** What is known about on-device recognition for one language code. */
+type LocalState = 'ready' | 'downloadable' | 'installing' | 'no'
 
 export type SpeechErrorKind =
   | 'unsupported' // the browser has no speech recognition
@@ -88,6 +105,9 @@ export class SpeechSession {
   /** Instances that have been started and have not yet reported `end`. */
   private readonly unended = new Set<Recognition>()
 
+  private readonly local = new Map<string, LocalState>()
+  private readonly probing = new Set<string>()
+
   private quickFailures = 0
   private restartTimer: ReturnType<typeof setTimeout> | undefined
   private endTimer: ReturnType<typeof setTimeout> | undefined
@@ -100,6 +120,7 @@ export class SpeechSession {
     this.langs = langs
     this.events = events
     this.engine = engine
+    this.probeLocal()
   }
 
   get isSupported(): boolean {
@@ -122,6 +143,8 @@ export class SpeechSession {
     }
     this.listening = true
     this.quickFailures = 0
+    this.probeLocal()
+    this.installLocal() // needs a user gesture, which pressing Record is
     this.ensureRunning()
     return this.listening
   }
@@ -159,6 +182,7 @@ export class SpeechSession {
     this.langs = langs
     this.candidate = 0
     this.quickFailures = 0
+    this.probeLocal()
     if (!this.listening) return
 
     // `lang` is only read by start(), so replace the running instance.
@@ -194,12 +218,55 @@ export class SpeechSession {
     this.launch()
   }
 
+  /** Finds out, in the background, which of the current language codes can run on-device. */
+  private probeLocal() {
+    const engine = this.engine
+    if (!engine?.available) return
+    for (const code of this.langs) {
+      if (this.local.has(code) || this.probing.has(code)) continue
+      this.probing.add(code)
+      engine
+        .available({ langs: [code], processLocally: true })
+        .then((state) => {
+          if (state === 'available') this.local.set(code, 'ready')
+          else if (state === 'downloadable') this.local.set(code, 'downloadable')
+          else if (state === 'unavailable') this.local.set(code, 'no')
+          // 'downloading': ask again next time.
+        })
+        .catch(() => this.local.set(code, 'no'))
+        .finally(() => this.probing.delete(code))
+    }
+  }
+
+  /** Starts downloading the on-device pack for the language in use, if it needs one. */
+  private installLocal() {
+    const engine = this.engine
+    const code = this.activeLang
+    if (!engine?.install || this.local.get(code) !== 'downloadable') return
+    this.local.set(code, 'installing')
+    engine
+      .install({ langs: [code], processLocally: true })
+      .then((ok) => this.local.set(code, ok ? 'ready' : 'no'))
+      .catch(() => this.local.set(code, 'no'))
+  }
+
   private launch() {
     if (!this.engine) return
     const recognition = new this.engine()
-    recognition.lang = this.activeLang
+    const code = this.activeLang
+    recognition.lang = code
     recognition.continuous = true
     recognition.interimResults = true
+
+    let onDevice = false
+    if (this.local.get(code) === 'ready') {
+      try {
+        recognition.processLocally = true
+        onDevice = true
+      } catch {
+        // Not settable here: use the cloud engine.
+      }
+    }
 
     const startedAt = Date.now()
     let gotResult = false
@@ -212,6 +279,12 @@ export class SpeechSession {
 
     recognition.onerror = (event) => {
       if (recognition !== this.current) return
+      if (onDevice && event.error === 'language-not-supported') {
+        // The on-device pack did not work after all: use the cloud engine for
+        // this code from now on, without moving on to the next code.
+        this.local.set(code, 'no')
+        return
+      }
       this.handleError(event.error)
     }
 

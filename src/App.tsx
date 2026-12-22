@@ -7,8 +7,12 @@ import { LANGUAGES } from './components/LanguageSelect/languages'
 import { RecordButton } from './components/RecordButton/RecordButton'
 import { StatusIndicator, type SessionStatus } from './components/StatusIndicator/StatusIndicator'
 import { TranscriptPanel } from './components/TranscriptPanel/TranscriptPanel'
+import { useAudioRecorder } from './hooks/useAudioRecorder'
 import { useBreakpoint } from './hooks/useBreakpoint'
 import { useSpeechRecognition } from './hooks/useSpeechRecognition'
+import { describeSpeechError } from './speech/describeSpeechError.ts'
+import type { SpeechErrorKind } from './speech/SpeechSession.ts'
+import { downloadBlob } from './utils/downloadBlob'
 import './App.css'
 
 const TIMER_STYLES = {
@@ -16,6 +20,8 @@ const TIMER_STYLES = {
   tablet: 'text-display-timer-m',
   mobile: 'text-display-timer-s',
 }
+
+const AUDIO_FAILED_NOTICE = "Couldn't record audio, so only the transcript will be saved."
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
@@ -34,9 +40,22 @@ function App() {
   const [seconds, setSeconds] = useState(0)
   const [languageCode, setLanguageCode] = useState(LANGUAGES[0].code)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const language = LANGUAGES.find((item) => item.code === languageCode) ?? LANGUAGES[0]
-  const speech = useSpeechRecognition(language.speechCode)
+
+  const audio = useAudioRecorder()
+
+  // Listening stopped by itself (permission denied, unsupported language, ...).
+  // If we were recording, fall back to paused so the timer stops and Resume is offered,
+  // and stop capturing audio too so the recording matches the transcript.
+  function handleSpeechFatal(kind: SpeechErrorKind) {
+    setNotice(describeSpeechError(kind, language.name))
+    setStatus((current) => (current === 'recording' ? 'paused' : current))
+    audio.pause()
+  }
+
+  const speech = useSpeechRecognition(language.speechCodes, handleSpeechFatal)
 
   const wordCount = countWords(speech.text)
   const isIdle = status === 'ready'
@@ -50,15 +69,29 @@ function App() {
   function handleRecord() {
     if (status === 'recording') {
       speech.stop()
+      audio.pause()
       setStatus('paused')
-    } else {
-      speech.start()
-      setStatus('recording')
+      return
     }
+    setNotice(null)
+    // Fails (and says why through handleSpeechFatal) if listening cannot begin;
+    // in that case stay where we are rather than pretending to record.
+    if (!speech.start()) return
+    // The audio is a bonus on top of the transcript: if it cannot be recorded,
+    // keep transcribing, but say so. A transcript error takes precedence.
+    audio.start().catch(() => setNotice((current) => current ?? AUDIO_FAILED_NOTICE))
+    setStatus('recording')
+  }
+
+  function handleLanguageChange(code: string) {
+    setNotice(null)
+    setLanguageCode(code)
   }
 
   function handleRestart() {
     speech.reset()
+    audio.reset()
+    setNotice(null)
     setSeconds(0)
     setStatus('ready')
   }
@@ -69,12 +102,12 @@ function App() {
   }
 
   function handleDownload() {
-    const url = URL.createObjectURL(new Blob([speech.text], { type: 'text/plain' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'transcript.txt'
-    link.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(new Blob([speech.text], { type: 'text/plain;charset=utf-8' }), 'transcript.txt')
+  }
+
+  async function handleDownloadAudio() {
+    const recording = await audio.snapshot()
+    if (recording) downloadBlob(recording.blob, `recording.${recording.extension}`)
   }
 
   const isMobile = breakpoint === 'mobile'
@@ -90,14 +123,21 @@ function App() {
           </p>
         </div>
 
-        <LanguageSelect className="app__language" value={languageCode} onChange={setLanguageCode} />
+        <LanguageSelect
+          className="app__language"
+          value={languageCode}
+          onChange={handleLanguageChange}
+        />
 
         <TranscriptPanel
           className="app__transcript"
           text={speech.text}
           wordCount={wordCount}
+          notice={notice}
           canDownload={status !== 'recording' && wordCount > 0}
           onDownload={handleDownload}
+          canDownloadAudio={status !== 'recording' && audio.hasAudio}
+          onDownloadAudio={handleDownloadAudio}
         />
 
         <div className="app__controls">

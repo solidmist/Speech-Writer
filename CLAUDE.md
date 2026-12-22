@@ -44,7 +44,7 @@ The UI is implemented from a Figma file ("Speech Writer (Copy)", file key `Mr0F9
 - Language switches do not touch it, so one recording spans all languages.
 - `pause()` before the permission prompt resolves still works (`wanted` flag), and `reset()` during a prompt releases the late stream (`generation` counter).
 - `snapshot()` flushes the recorder with `requestData()` before building the Blob, so a download straight after pausing is complete.
-- Output is WebM/Opus where available (Safari: MP4). MediaRecorder WebM has no duration header, so players report an unknown length and may not seek.
+- The recorder captures WebM/Opus (Safari: MP4); `convertToMp3.ts` decodes it with `OfflineAudioContext` (16 kHz mono) and `encodeMp3.ts` encodes MP3 with `@breezystack/lamejs`, loaded on demand, when the user downloads. The raw recording is saved instead if conversion fails. MP3 avoids the unknown-duration problem of MediaRecorder WebM.
 - If audio cannot start, `App` keeps transcribing and shows a notice, which never overrides a speech error. Audio is memory-only and is never uploaded.
 
 **Icons are masks, not images.** The SVGs in `src/assets/icons/` are Figma exports with `stroke="black"` hard-coded. `Icon` (`src/components/Icon/`) paints them with CSS `mask-image` and `background-color: currentColor`, so an icon takes the surrounding text colour. Do not switch these to `<img>`, or icons on black buttons become invisible. To add an icon, drop the SVG in `src/assets/icons/` and register it in the `icons` map in `Icon.tsx`.

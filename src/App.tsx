@@ -7,6 +7,7 @@ import { LANGUAGES } from './components/LanguageSelect/languages'
 import { RecordButton } from './components/RecordButton/RecordButton'
 import { StatusIndicator, type SessionStatus } from './components/StatusIndicator/StatusIndicator'
 import { TranscriptPanel } from './components/TranscriptPanel/TranscriptPanel'
+import { convertToMp3 } from './audio/convertToMp3.ts'
 import { useAudioRecorder } from './hooks/useAudioRecorder'
 import { useBreakpoint } from './hooks/useBreakpoint'
 import { useSpeechRecognition } from './hooks/useSpeechRecognition'
@@ -22,6 +23,8 @@ const TIMER_STYLES = {
 }
 
 const AUDIO_FAILED_NOTICE = "Couldn't record audio, so only the transcript will be saved."
+
+const MP3_FAILED_NOTICE = "Couldn't convert the audio to MP3, so the original recording was saved instead."
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
@@ -41,6 +44,7 @@ function App() {
   const [languageCode, setLanguageCode] = useState(LANGUAGES[0].code)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [convertingAudio, setConvertingAudio] = useState(false)
 
   const language = LANGUAGES.find((item) => item.code === languageCode) ?? LANGUAGES[0]
 
@@ -106,8 +110,20 @@ function App() {
   }
 
   async function handleDownloadAudio() {
-    const recording = await audio.snapshot()
-    if (recording) downloadBlob(recording.blob, `recording.${recording.extension}`)
+    setConvertingAudio(true)
+    try {
+      const recording = await audio.snapshot()
+      if (!recording) return
+      try {
+        downloadBlob(await convertToMp3(recording.blob), 'recording.mp3')
+      } catch {
+        // Better to hand over the browser's own format than nothing.
+        downloadBlob(recording.blob, `recording.${recording.extension}`)
+        setNotice((current) => current ?? MP3_FAILED_NOTICE)
+      }
+    } finally {
+      setConvertingAudio(false)
+    }
   }
 
   const isMobile = breakpoint === 'mobile'
@@ -136,7 +152,7 @@ function App() {
           notice={notice}
           canDownload={status !== 'recording' && wordCount > 0}
           onDownload={handleDownload}
-          canDownloadAudio={status !== 'recording' && audio.hasAudio}
+          canDownloadAudio={status !== 'recording' && audio.hasAudio && !convertingAudio}
           onDownloadAudio={handleDownloadAudio}
         />
 

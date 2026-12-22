@@ -1,0 +1,44 @@
+.control-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.control-button:focus-visible {
+  outline: var(--border-width-icon) solid var(--color-border-strong);
+  outline-offset: 2px;
+}
+
+.control-button__circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  background: var(--color-bg-surface);
+  border: var(--border-width-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  /* Icons stay black in every state; only the border and label dim. */
+  color: var(--color-text-primary);
+}
+
+.control-button--small .control-button__circle {
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+}
+
+.control-button:disabled {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.control-button:disabled .control-button__circle {
+  border-color: var(--color-border-hairline);
+  color: var(--color-text-primary);
+}

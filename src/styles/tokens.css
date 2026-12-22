@@ -59,8 +59,9 @@
   --size-dialog: 440px;
 
   /* ── Font families ──────────────────────────────────────── */
-  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-urdu: 'Noto Nastaliq Urdu', serif;
+  /* Self-hosted through @fontsource-variable (see src/main.tsx). */
+  --font-sans: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-urdu: 'Noto Nastaliq Urdu Variable', serif;
 }
 
 /*

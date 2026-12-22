@@ -42,18 +42,3 @@
   border-color: var(--color-border-hairline);
   color: var(--color-text-disabled);
 }
-
-/* The default icon is the Figma download icon, painted in the label colour
-   (the exported SVG is hard-coded black, which is invisible on the black
-   primary button). */
-.button__icon {
-  display: block;
-  flex-shrink: 0;
-  width: var(--size-icon-md);
-  height: var(--size-icon-md);
-}
-
-.button__icon--download {
-  background-color: currentColor;
-  mask: url('../../assets/icons/download.svg') center / contain no-repeat;
-}

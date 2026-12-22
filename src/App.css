@@ -1,0 +1,141 @@
+/*
+ * Page layout. Breakpoints follow the Figma frames: desktop 1440, tablet 834,
+ * mobile 390. Keep in sync with src/hooks/useBreakpoint.ts.
+ *
+ * Desktop:  control column (400px) | transcript
+ * Tablet:   session + language row, transcript, then a control bar
+ * Mobile:   session, language, transcript, then a control bar
+ */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  background: var(--color-bg-surface);
+}
+
+.app__body {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: var(--size-card) minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  column-gap: var(--space-64);
+  padding: var(--space-48) var(--space-64);
+}
+
+.app__session {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.app__timer {
+  margin: 0;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.app__timer--idle {
+  color: var(--color-text-disabled);
+}
+
+.app__language {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: var(--space-48);
+}
+
+.app__controls {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-32);
+  grid-column: 1;
+  grid-row: 3;
+  margin-top: var(--space-48);
+}
+
+.app__transcript {
+  grid-column: 2;
+  grid-row: 1 / -1;
+}
+
+/* Tablet and mobile: controls move into a bar along the bottom. */
+@media (max-width: 1023px) {
+  .app__body {
+    grid-template-columns: var(--space-48) minmax(0, 1fr) auto var(--space-48);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 0;
+    padding: var(--space-32) 0 0;
+  }
+
+  .app__session {
+    gap: var(--space-12);
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app__language {
+    align-self: end;
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0 0 0 var(--space-32);
+  }
+
+  .app__transcript {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    margin: var(--space-32) 0;
+  }
+
+  .app__controls {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0;
+    padding: var(--space-24) var(--space-48) var(--space-32);
+    border-top: var(--border-width-hairline) solid var(--color-border-hairline);
+  }
+}
+
+@media (max-width: 639px) {
+  .app__body {
+    grid-template-columns: var(--space-24) minmax(0, 1fr) var(--space-24);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    padding-top: var(--space-24);
+  }
+
+  .app__session {
+    gap: var(--space-8);
+    grid-column: 2;
+  }
+
+  .app__language {
+    align-self: start;
+    grid-column: 2;
+    grid-row: 2;
+    margin: var(--space-24) 0 0;
+  }
+
+  .app__transcript {
+    grid-column: 2;
+    grid-row: 3;
+    margin: var(--space-24) 0;
+  }
+
+  .app__controls {
+    grid-row: 4;
+    justify-content: space-between;
+    padding: var(--space-16) var(--space-32) var(--space-32);
+  }
+
+  /* Restart · Record · Discard */
+  .app__restart {
+    order: -1;
+  }
+
+  .app__discard {
+    order: 1;
+  }
+}

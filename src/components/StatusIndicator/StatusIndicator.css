@@ -1,0 +1,25 @@
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--color-text-primary);
+}
+
+.status__dot {
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border-radius: var(--radius-full);
+  background: var(--color-text-primary);
+}
+
+.status--ready {
+  color: var(--color-text-secondary);
+}
+
+.status--ready .status__dot {
+  background: var(--color-text-disabled);
+}
+
+.status--recording .status__dot {
+  background: var(--color-accent-default);
+}

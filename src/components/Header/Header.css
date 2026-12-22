@@ -1,0 +1,26 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-24) var(--space-64);
+  background: var(--color-bg-surface);
+  border-bottom: var(--border-width-hairline) solid var(--color-border-hairline);
+}
+
+.header__mark {
+  width: var(--size-logo-mark);
+  height: var(--size-logo-mark);
+  background: var(--color-accent-default);
+}
+
+@media (max-width: 1023px) {
+  .header {
+    padding-inline: var(--space-48);
+  }
+}
+
+@media (max-width: 639px) {
+  .header {
+    padding: var(--space-16) var(--space-24);
+  }
+}

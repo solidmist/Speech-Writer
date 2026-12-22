@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { Icon } from '../Icon/Icon'
 import './Button.css'
 
 export type ButtonStyle = 'primary' | 'secondary'
@@ -28,10 +29,7 @@ export function Button({
 
   return (
     <button type={type} className={classes} {...rest}>
-      {showIcon &&
-        (icon ?? (
-          <span className="button__icon button__icon--download" aria-hidden="true" />
-        ))}
+      {showIcon && (icon ?? <Icon name="download" />)}
       {children}
     </button>
   )

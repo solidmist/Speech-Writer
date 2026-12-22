@@ -1,77 +1,29 @@
-# Speech-Writer
+# Speech Writer
 
-Takes speech in any language in the assorted list, and then transcribes them.
+Records your speech in English (US), Français or اردو and transcribes it live in the browser. You can switch language in the middle of a recording, then download the transcript as `transcript.txt` and the voice recording as `recording.mp3`.
 
-# React + TypeScript + Vite
+Everything runs in the browser. There is no backend, and your audio is kept in memory only and never uploaded.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Browser support
 
-Currently, two official plugins are available:
+Transcription uses the browser's Web Speech API, so it works best in Chrome and Edge. Whether a language (notably Urdu) is recognised depends on the browser's own speech engine. In Chrome and Edge the audio is sent to the browser vendor's speech service for recognition. If a browser can't transcribe a language, the app says so instead of failing silently. The microphone needs permission the first time you press Record.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Using it
 
-## React Compiler
+1. Pick a language and press **Record**. Allow the microphone when asked.
+2. Press **Pause** whenever you like, or change language while recording.
+3. When paused, use **Download .txt** for the transcript or **Download audio** for the MP3.
+4. **Restart** and **Discard** delete the transcript and audio and release the microphone.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Development
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
+```bash
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # type-check and production build
+npm run lint
+npm test          # Node's built-in test runner
+npm run preview   # serve dist/
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from "eslint-plugin-react-x";
-import reactDom from "eslint-plugin-react-dom";
-
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs["recommended-typescript"],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
-```
+React 19, TypeScript and Vite, with plain CSS driven by design tokens. See `CLAUDE.md` for the architecture and the Figma source of truth.

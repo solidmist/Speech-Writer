@@ -1,0 +1,102 @@
+.transcript {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-bg-surface);
+  border: var(--border-width-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-16);
+}
+
+.transcript__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-12) var(--space-12) var(--space-24);
+  border-bottom: var(--border-width-hairline) solid var(--color-border-hairline);
+}
+
+.transcript__meta {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.transcript__downloads {
+  display: flex;
+  gap: var(--space-8);
+}
+
+/* Mobile swaps the long labels for short ones; see the media query below. */
+.transcript__short {
+  display: none;
+}
+
+.transcript__title {
+  color: var(--color-text-primary);
+}
+
+.transcript__count {
+  color: var(--color-text-secondary);
+}
+
+.transcript__notice {
+  margin: 0;
+  padding: var(--space-12) var(--space-24);
+  background: var(--color-bg-muted);
+  color: var(--color-text-primary);
+  border-bottom: var(--border-width-hairline) solid var(--color-border-hairline);
+}
+
+.transcript__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-24);
+}
+
+.transcript__text {
+  margin: 0;
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.transcript__text--empty {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 639px) {
+  .transcript__toolbar {
+    padding: var(--space-12) var(--space-8) var(--space-12) var(--space-16);
+  }
+
+  .transcript__notice {
+    padding-inline: var(--space-16);
+  }
+
+  .transcript__body {
+    padding: var(--space-16);
+  }
+
+  /* Two download buttons do not fit beside the word count on a phone, so the
+     meta line gets its own row and the buttons use short labels. */
+  .transcript__toolbar {
+    flex-wrap: wrap;
+  }
+
+  .transcript__meta {
+    flex-basis: 100%;
+  }
+
+  .transcript__long {
+    display: none;
+  }
+
+  .transcript__short {
+    display: inline;
+  }
+}

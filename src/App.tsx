@@ -69,6 +69,9 @@ function App() {
   const [improving, setImproving] = useState<{ progress: WhisperProgress | null } | null>(null)
   // The improved transcript, shown instead of the live one until reverted or recording resumes.
   const [improved, setImproved] = useState<string | null>(null)
+  // Which of the two is on screen. The improved one is kept either way, so
+  // switching back and forth never needs the model again.
+  const [showImproved, setShowImproved] = useState(true)
 
   const language = LANGUAGES.find((item) => item.code === languageCode) ?? LANGUAGES[0]
 
@@ -104,7 +107,7 @@ function App() {
 
   const speech = useSpeechRecognition(language.speechCodes, handleSpeechFatal)
 
-  const shownText = improved ?? speech.text
+  const shownText = improved !== null && showImproved ? improved : speech.text
   const wordCount = countWords(shownText)
   const isIdle = status === 'ready'
 
@@ -191,6 +194,7 @@ function App() {
         setNotice("Couldn't make out any speech in the recording, so the transcript was left as it was.")
       } else {
         setImproved(result.text)
+        setShowImproved(true)
         if (result.reduced) setNotice(REDUCED_MODEL_NOTICE)
       }
     } catch (error) {
@@ -227,7 +231,7 @@ function App() {
     : improving
       ? { kind: 'working', label: describeImproveProgress(improving.progress) }
       : improved !== null
-        ? { kind: 'improved' }
+        ? { kind: 'improved', showing: showImproved ? 'improved' : 'original' }
         : { kind: 'offer' }
 
   return (
@@ -259,7 +263,7 @@ function App() {
           improve={improveBar}
           onImprove={handleImprove}
           onCancelImprove={cancelImprove}
-          onRevertImprove={() => setImproved(null)}
+          onToggleImprove={() => setShowImproved((value) => !value)}
         />
 
         <div className="app__controls">

@@ -13,7 +13,7 @@ Transcription uses the browser's Web Speech API, so it works best in Chrome and 
 1. Pick a language and press **Record**. Allow the microphone when asked.
 2. Press **Pause** whenever you like, or change language while recording.
 3. When paused, use **Download .txt** for the transcript or **Download audio** for the MP3.
-4. If the live words look wrong, press **Improve transcript** while paused. It re-transcribes the recording with a more accurate model that runs in your browser, using the language you had selected at each point. The first time it downloads the model (about 0.8 GB with a graphics chip, smaller without one); after that it is kept. **Show original** brings back the live transcript.
+4. If the live words look wrong, press **Improve transcript** while paused. It re-transcribes the recording with a more accurate model that runs in your browser, using the language you had selected at each point. The first time it downloads the model (about 0.8 GB with a graphics chip, smaller without one); after that it is kept. The improved version is kept, so **Show original** and **Show improved** switch between the two instantly.
 4. **Restart** and **Discard** delete the transcript and audio and release the microphone.
 
 ## Development

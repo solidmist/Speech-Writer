@@ -7,7 +7,8 @@ import './TranscriptPanel.css'
 export type ImproveBar =
   | { kind: 'offer' }
   | { kind: 'working'; label: string }
-  | { kind: 'improved' }
+  /** An improved version exists; `showing` says which one is on screen. */
+  | { kind: 'improved'; showing: 'improved' | 'original' }
 
 interface TranscriptPanelProps {
   text: string
@@ -21,7 +22,7 @@ interface TranscriptPanelProps {
   improve?: ImproveBar | null
   onImprove: () => void
   onCancelImprove: () => void
-  onRevertImprove: () => void
+  onToggleImprove: () => void
   className?: string
 }
 
@@ -39,7 +40,7 @@ export function TranscriptPanel({
   improve,
   onImprove,
   onCancelImprove,
-  onRevertImprove,
+  onToggleImprove,
   className,
 }: TranscriptPanelProps) {
   const breakpoint = useBreakpoint()
@@ -95,7 +96,10 @@ export function TranscriptPanel({
           <p className="transcript__improve-text" role="status">
             {improve.kind === 'offer' && 'Wrong words? Re-transcribe the recording with a more accurate model.'}
             {improve.kind === 'working' && improve.label}
-            {improve.kind === 'improved' && 'Showing the improved transcript.'}
+            {improve.kind === 'improved' &&
+              (improve.showing === 'improved'
+                ? 'Showing the improved transcript.'
+                : 'Showing the original transcript. The improved one is kept.')}
           </p>
           {improve.kind === 'offer' && (
             <Button variant="secondary" showIcon={false} onClick={onImprove}>
@@ -108,8 +112,8 @@ export function TranscriptPanel({
             </Button>
           )}
           {improve.kind === 'improved' && (
-            <Button variant="secondary" showIcon={false} onClick={onRevertImprove}>
-              Show original
+            <Button variant="secondary" showIcon={false} onClick={onToggleImprove}>
+              {improve.showing === 'improved' ? 'Show original' : 'Show improved'}
             </Button>
           )}
         </div>

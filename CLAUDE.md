@@ -20,6 +20,10 @@ Run one test file with `node --test src/speech/SpeechSession.test.ts`, or one te
 
 `vite preview` takes a per-project lock, so a second instance fails with "Found another Vite preview process" until the first is stopped. Stopping the background task does not always kill the child `node` process; find it by command line and stop that PID rather than killing all `node.exe`.
 
+## Deployment
+
+`.github/workflows/deploy.yml` lints, tests, builds and publishes `dist/` to GitHub Pages on every push to `main` (and by hand from the Actions tab). Pages serves the site under `/Speech-Writer/`, so the workflow builds with `VITE_BASE=/Speech-Writer/`, which `vite.config.ts` reads as `base` (default `/`). To try a Pages-style build locally on Git Bash, run it with `MSYS_NO_PATHCONV=1`, otherwise the shell rewrites the value into a Windows path. The repo's Pages source must be set to "GitHub Actions" in Settings.
+
 ## Design source of truth
 
 The UI is implemented from a Figma file ("Speech Writer (Copy)", file key `Mr0F9TAfvwE4G4zJfixlko`): the design system is on node `2006:5` and the 12 screens (desktop 1440 / tablet 834 / mobile 390, each in Ready / Recording / Paused / Discard states) are on node `15:5`. When changing UI, compare against those nodes rather than guessing, and keep to the tokens below instead of raw values.

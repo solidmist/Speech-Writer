@@ -3,6 +3,12 @@ import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { Button } from '../Button/Button'
 import './TranscriptPanel.css'
 
+/** What the "improve transcript" strip should show; null hides it. */
+export type ImproveBar =
+  | { kind: 'offer' }
+  | { kind: 'working'; label: string }
+  | { kind: 'improved' }
+
 interface TranscriptPanelProps {
   text: string
   wordCount: number
@@ -12,6 +18,10 @@ interface TranscriptPanelProps {
   onDownload: () => void
   canDownloadAudio: boolean
   onDownloadAudio: () => void
+  improve?: ImproveBar | null
+  onImprove: () => void
+  onCancelImprove: () => void
+  onRevertImprove: () => void
   className?: string
 }
 
@@ -26,6 +36,10 @@ export function TranscriptPanel({
   onDownload,
   canDownloadAudio,
   onDownloadAudio,
+  improve,
+  onImprove,
+  onCancelImprove,
+  onRevertImprove,
   className,
 }: TranscriptPanelProps) {
   const breakpoint = useBreakpoint()
@@ -76,6 +90,30 @@ export function TranscriptPanel({
           </Button>
         </div>
       </div>
+      {improve && (
+        <div className="transcript__improve text-label-caption">
+          <p className="transcript__improve-text" role="status">
+            {improve.kind === 'offer' && 'Wrong words? Re-transcribe the recording with a more accurate model.'}
+            {improve.kind === 'working' && improve.label}
+            {improve.kind === 'improved' && 'Showing the improved transcript.'}
+          </p>
+          {improve.kind === 'offer' && (
+            <Button variant="secondary" showIcon={false} onClick={onImprove}>
+              Improve transcript
+            </Button>
+          )}
+          {improve.kind === 'working' && (
+            <Button variant="secondary" showIcon={false} onClick={onCancelImprove}>
+              Cancel
+            </Button>
+          )}
+          {improve.kind === 'improved' && (
+            <Button variant="secondary" showIcon={false} onClick={onRevertImprove}>
+              Show original
+            </Button>
+          )}
+        </div>
+      )}
       {notice && (
         <p className="transcript__notice text-label-caption" role="alert">
           {notice}

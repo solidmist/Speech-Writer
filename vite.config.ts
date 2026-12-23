@@ -8,4 +8,6 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  // The Whisper worker loads the model code on demand, which needs module workers.
+  worker: { format: 'es' },
 })
